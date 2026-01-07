@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Batch Verifier — SheerID Connected UI</title>
+
+  <!-- SheerID official install CSS (required for modal/iframe sizing) -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@sheerid/jslib@2/sheerid-install.css"
+    type="text/css"
+    crossorigin="anonymous"
+  />
+
+  <style>
+    :root{
+      --bg: #0b1220;
+      --bg2:#0e1730;
+      --card:#0f1a33;
+      --text:#e6ecff;
+      --muted:#9fb0e6;
+      --border: rgba(255,255,255,.12);
+      --shadow: 0 16px 40px rgba(0,0,0,.35);
+      --brand:#7aa7ff;
+      --brand2:#5ce1e6;
+      --good:#45e38f;
+      --bad:#ff6b6b;
+      --warn:#ffcc66;
+      --focus: 0 0 0 3px rgba(122,167,255,.25);
+      --radius: 16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    [data-theme="light"]{
+      --bg:#f6f8ff;
+      --bg2:#eef2ff;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#4b5563;
+      --border: rgba(17,24,39,.14);
+      --shadow: 0 14px 32px rgba(17,24,39,.12);
+      --brand:#2563eb;
+      --brand2:#0ea5e9;
+      --good:#16a34a;
+      --bad:#dc2626;
+      --warn:#d97706;
+      --focus: 0 0 0 3px rgba(37,99,235,.18);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(1000px 600px at 15% 0%, rgba(122,167,255,.18), transparent 60%),
+        radial-gradient(900px 550px at 90% 10%, rgba(92,225,230,.16), transparent 55%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      color:var(--text);
+    }
+
+    .wrap{ width:min(1180px, 100%); margin:0 auto; padding: 18px 16px 28px; }
+    header{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding: 10px 4px 14px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{
+      width:42px;height:42px;border-radius:14px;
+      background:
+        radial-gradient(18px 18px at 30% 30%, rgba(255,255,255,.35), transparent 55%),
+        linear-gradient(135deg, var(--brand), var(--brand2));
+      box-shadow: var(--shadow);
+      display:grid;place-items:center;
+      border:1px solid rgba(255,255,255,.18);
+    }
+    h1{ margin:0; font-size: 18px; letter-spacing:.2px; }
+    .sub{ margin-top:4px; color:var(--muted); font-size: 12.5px; line-height: 1.35; }
+
+    .top-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+    .btn{
+      appearance:none; border:1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color:var(--text);
+      padding: 9px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-size: 13px;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      transition: transform .08s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.22); }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{
+      border-color: rgba(122,167,255,.45);
+      background: linear-gradient(135deg, rgba(122,167,255,.25), rgba(92,225,230,.18));
+    }
+    [data-theme="light"] .btn{ background: rgba(17,24,39,.03); }
+    [data-theme="light"] .btn:hover{ background: rgba(17,24,39,.06); border-color: rgba(17,24,39,.18); }
+    [data-theme="light"] .btn.primary{ background: linear-gradient(135deg, rgba(37,99,235,.12), rgba(14,165,233,.10)); }
+    .btn[disabled]{ opacity:.6; cursor:not-allowed; }
+
+    .grid{ display:grid; grid-template-columns: 1fr; gap: 14px; }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border:1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    [data-theme="light"] .card{ background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.86)); }
+    .card-h{
+      padding: 14px 14px 10px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title{ display:flex; align-items:center; gap:10px; font-weight: 800; letter-spacing:.2px; }
+    .ic{
+      width:28px;height:28px;border-radius: 10px;
+      background: rgba(122,167,255,.15);
+      border:1px solid rgba(122,167,255,.25);
+      display:grid;place-items:center;
+    }
+    .ic svg{ width:16px;height:16px; }
+    .card-b{ padding: 14px; }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      font-size: 12px;
+      color: var(--muted);
+      user-select:none;
+      white-space:nowrap;
+    }
+    .dot{ width:8px;height:8px;border-radius: 999px;background: var(--good); box-shadow: 0 0 0 4px rgba(69,227,143,.12); }
+
+    .tabs{ display:flex; gap:10px; flex-wrap:wrap; }
+    .tab{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      padding: 8px 10px;
+      border-radius: 999px;
+      cursor:pointer;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tab[aria-selected="true"]{
+      color: var(--text);
+      border-color: rgba(122,167,255,.45);
+      background: linear-gradient(135deg, rgba(122,167,255,.20), rgba(92,225,230,.12));
+    }
+
+    label{ display:block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="password"], textarea, select{
+      width:100%;
+      border-radius: 12px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.16);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline:none;
+      transition: box-shadow .15s ease, border-color .15s ease;
+    }
+    [data-theme="light"] input[type="text"], [data-theme="light"] input[type="password"],
+    [data-theme="light"] textarea, [data-theme="light"] select{ background: rgba(17,24,39,.02); }
+    input:focus, textarea:focus, select:focus{ box-shadow: var(--focus); border-color: rgba(122,167,255,.55); }
+    textarea{
+      min-height: 180px;
+      resize: vertical;
+      font-family: var(--mono);
+      direction:ltr;
+      unicode-bidi: plaintext;
+    }
+    .row{ display:grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 860px){ .row.two{ grid-template-columns: 1fr 1fr; } .row.three{ grid-template-columns: 1fr 1fr 1fr; } }
+
+    .note{
+      margin: 0 0 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border:1px dashed rgba(255,255,255,.18);
+      color: var(--muted);
+      background: rgba(255,255,255,.03);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    [data-theme="light"] .note{ border-color: rgba(17,24,39,.18); background: rgba(17,24,39,.03); }
+
+    .results-meta{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      flex-wrap:wrap; margin: 10px 0 12px;
+      color: var(--muted); font-size: 12px;
+    }
+    .progress{
+      width: 260px; max-width: 100%; height: 10px;
+      border-radius: 999px; background: rgba(0,0,0,.18);
+      border:1px solid var(--border); overflow:hidden; direction:ltr;
+    }
+    [data-theme="light"] .progress{ background: rgba(17,24,39,.04); }
+    .progress > div{
+      height:100%; width:0%;
+      background: linear-gradient(90deg, var(--brand), var(--brand2));
+      border-radius: 999px;
+      transition: width .15s ease;
+    }
+
+    table{
+      width:100%;
+      border-collapse:separate; border-spacing:0;
+      overflow:hidden; border:1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(0,0,0,.14);
+    }
+    [data-theme="light"] table{ background: rgba(17,24,39,.02); }
+    thead th{
+      text-align:right; font-size: 12px;
+      color: var(--muted); font-weight:800;
+      padding: 10px 10px;
+      border-bottom:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      white-space:nowrap;
+    }
+    tbody td{
+      padding: 10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      vertical-align:top;
+      font-size: 13px;
+    }
+    tbody tr:last-child td{ border-bottom:0; }
+
+    .status{
+      display:inline-flex; align-items:center; gap:6px;
+      padding: 5px 8px; border-radius: 999px;
+      border:1px solid var(--border);
+      font-size: 12px;
+      white-space:nowrap;
+      direction:ltr;
+    }
+    .status .s-dot{ width:7px;height:7px;border-radius: 999px; }
+    .status.ok{ color: rgba(69,227,143,.95); border-color: rgba(69,227,143,.25); background: rgba(69,227,143,.08); }
+    .status.ok .s-dot{ background: var(--good); }
+    .status.bad{ color: rgba(255,107,107,.95); border-color: rgba(255,107,107,.25); background: rgba(255,107,107,.08); }
+    .status.bad .s-dot{ background: var(--bad); }
+    .status.can{ color: rgba(255,204,102,.95); border-color: rgba(255,204,102,.25); background: rgba(255,204,102,.08); }
+    .status.can .s-dot{ background: var(--warn); }
+
+    .empty{
+      border:1px dashed rgba(255,255,255,.18);
+      background: rgba(255,255,255,.03);
+      border-radius: 14px;
+      padding: 18px 14px;
+      color: var(--muted);
+      text-align:center;
+      line-height: 1.55;
+    }
+    [data-theme="light"] .empty{ border-color: rgba(17,24,39,.18); background: rgba(17,24,39,.03); }
+
+    .split{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:14px;
+    }
+    @media (min-width: 980px){
+      .split{ grid-template-columns: 1fr 1fr; align-items:start; }
+    }
+
+    .mono{ font-family: var(--mono); direction:ltr; unicode-bidi: plaintext; }
+
+    /* SheerID container */
+    #sheeridFrameHost{
+      border:1px solid var(--border);
+      border-radius: 14px;
+      overflow:hidden;
+      background: rgba(0,0,0,.10);
+      min-height: 520px;
+    }
+    [data-theme="light"] #sheeridFrameHost{ background: rgba(17,24,39,.02); }
+  </style>
+</head>
+
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M10.4 13.6a5.6 5.6 0 1 1 2.1-4.4l9.5 0v3.2h-2.1v2.1h-2.1v2.1h-3.2" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6.8" cy="9.2" r="1.1" fill="white"/>
+          </svg>
+        </div>
+        <div>
+          <h1>لوحة SheerID — نموذج مضمّن + Batch Status</h1>
+          <div class="sub">
+            ملف واحد فقط (Front-End). النموذج المضمّن يعمل مباشرة عبر <span class="mono">services.sheerid.com/verify/PROGRAM_ID</span>.
+            أمّا تتبّع الحالة بالدفعات فيحتاج Endpoint عندك (Backend Proxy) لحماية مفاتيح REST.
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn" id="themeBtn" type="button" title="تبديل الوضع">
+          <span>الوضع</span>
+        </button>
+        <button class="btn" id="copyUrlBtn" type="button" title="نسخ رابط النموذج">
+          <span>نسخ رابط SheerID</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="card-h">
+        <div class="title">
+          <div class="ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 12h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M8 8h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+              <path d="M8 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+            </svg>
+          </div>
+          <span>الوضع</span>
+        </div>
+        <div class="tabs" role="tablist" aria-label="tabs">
+          <button class="tab" id="tabForm" role="tab" aria-selected="true">النموذج المضمّن</button>
+          <button class="tab" id="tabBatch" role="tab" aria-selected="false">Batch Status</button>
+        </div>
+      </div>
+
+      <div class="card-b">
+        <!-- FORM TAB -->
+        <section id="panelForm" role="tabpanel">
+          <p class="note">
+            تضمين نموذج SheerID الرسمي داخل الصفحة عبر مكتبة SheerID JS.
+            الصيغة الرسمية للرابط: <span class="mono">https://services.sheerid.com/verify/YOUR_PROGRAM_ID/</span>.
+          </p>
+
+          <div class="row two">
+            <div>
+              <label>Program ID</label>
+              <input id="programId" type="text" placeholder="ضع Program ID هنا" class="mono" />
+            </div>
+            <div>
+              <label>طريقة العرض</label>
+              <select id="displayMode">
+                <option value="inline">Inline iframe داخل الصفحة</option>
+                <option value="modal">Modal</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn primary" id="loadSheeridBtn" type="button">تحميل النموذج</button>
+            <button class="btn" id="clearSheeridBtn" type="button">إزالة النموذج</button>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div id="sheeridFrameHost" aria-label="sheerid iframe host"></div>
+          </div>
+        </section>
+
+        <!-- BATCH TAB -->
+        <section id="panelBatch" role="tabpanel" style="display:none;">
+          <p class="note">
+            هذا التبويب مخصص لمتابعة حالة <span class="mono">verificationId</span> بالدفعات.
+            حسب توثيق SheerID، يمكن جلب الحالة عبر:
+            <span class="mono">GET https://services.sheerid.com/rest/v2/verification/{verificationId}</span>
+            لكن الأفضل تنفيذ هذا من الخادم (Backend) لحماية مفاتيح Bearer Token. 3
+          </p>
+
+          <div class="split">
+            <div class="card" style="box-shadow:none;">
+              <div class="card-h">
+                <div class="title">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M4 6h16M4 12h10M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <span>الإدخال</span>
+                </div>
+                <span class="pill"><span class="dot" id="liveDot"></span><span id="liveText">جاهز</span></span>
+              </div>
+
+              <div class="card-b">
+                <div class="row two">
+                  <div>
+                    <label>Backend Base URL (اختياري)</label>
+                    <input id="backendBase" type="text" placeholder="مثال: https://yourdomain.com" class="mono" />
+                  </div>
+                  <div>
+                    <label>Concurrency</label>
+                    <select id="concurrency">
+                      <option value="3">3</option>
+                      <option value="5" selected>5</option>
+                      <option value="8">8</option>
+                      <option value="12">12</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row" style="margin-top:12px;">
+                  <div>
+                    <label>verificationId أو روابط (كل سطر عنصر)</label>
+                    <textarea id="inputArea" placeholder="أمثلة:
+https://services.sheerid.com/verify/PROGRAM_ID/?verificationId=6295252c9a977557092883b7
+6295252c9a977557092883b7"></textarea>
+                    <div class="results-meta" style="margin-top:10px;">
+                      <span><b id="idsCount">0</b> عنصر</span>
+                      <span class="mono"><span id="slots">1000</span> / 1000</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button class="btn primary" id="startBtn" type="button">بدء</button>
+                  <button class="btn" id="stopBtn" type="button" disabled>إيقاف</button>
+                  <button class="btn" id="clearBtn" type="button">مسح</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="box-shadow:none;">
+              <div class="card-h">
+                <div class="title">
+                  <div class="ic" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      <path d="M9 6h11v14H9z" stroke="currentColor" stroke-width="2"/>
+                      <path d="M4 4h11v14H4z" stroke="currentColor" stroke-width="2" opacity=".6"/>
+                    </svg>
+                  </div>
+                  <span>النتائج</span>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button class="btn" id="exportCsvBtn" type="button">تصدير CSV</button>
+                  <button class="btn" id="exportJsonBtn" type="button">تصدير JSON</button>
+                </div>
+              </div>
+
+              <div class="card-b">
+                <div class="results-meta">
+                  <span><span id="done">0</span> / <span id="total">0</span></span>
+                  <div class="progress"><div id="bar"></div></div>
+                </div>
+
+                <div id="empty" class="empty">
+                  لا توجد نتائج بعد. أدخل عناصر ثم اضغط بدء.
+                </div>
+
+                <div id="tableWrap" style="display:none;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th style="direction:ltr; text-align:left;">verificationId</th>
+                        <th style="direction:ltr; text-align:left;">currentStep</th>
+                        <th>الحالة</th>
+                        <th>ملاحظة</th>
+                        <th style="direction:ltr; text-align:left;">Time</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import sheerId from "https://cdn.jsdelivr.net/npm/@sheerid/jslib@2/sheerid-install.js";
+
+    const $ = (sel, root=document) => root.querySelector(sel);
+
+    const els = {
+      themeBtn: $("#themeBtn"),
+      copyUrlBtn: $("#copyUrlBtn"),
+
+      tabForm: $("#tabForm"),
+      tabBatch: $("#tabBatch"),
+      panelForm: $("#panelForm"),
+      panelBatch: $("#panelBatch"),
+
+      programId: $("#programId"),
+      displayMode: $("#displayMode"),
+      loadSheeridBtn: $("#loadSheeridBtn"),
+      clearSheeridBtn: $("#clearSheeridBtn"),
+      sheeridFrameHost: $("#sheeridFrameHost"),
+
+      backendBase: $("#backendBase"),
+      concurrency: $("#concurrency"),
+      inputArea: $("#inputArea"),
+      idsCount: $("#idsCount"),
+      slots: $("#slots"),
+
+      startBtn: $("#startBtn"),
+      stopBtn: $("#stopBtn"),
+      clearBtn: $("#clearBtn"),
+
+      done: $("#done"),
+      total: $("#total"),
+      bar: $("#bar"),
+      empty: $("#empty"),
+      tableWrap: $("#tableWrap"),
+      tbody: $("#tbody"),
+
+      liveDot: $("#liveDot"),
+      liveText: $("#liveText"),
+
+      exportCsvBtn: $("#exportCsvBtn"),
+      exportJsonBtn: $("#exportJsonBtn"),
+    };
+
+    const state = {
+      theme: "dark",
+      ids: [],
+      running: false,
+      abort: null,
+      results: [],
+    };
+
+    function applyTheme(theme){
+      state.theme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("theme", theme);
+      els.themeBtn.textContent = theme === "light" ? "الوضع: فاتح" : "الوضع: داكن";
+    }
+    const savedTheme = localStorage.getItem("theme");
+    const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+    applyTheme(savedTheme || (prefersLight ? "light" : "dark"));
+    els.themeBtn.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
+
+    function setTab(which){
+      const isForm = which === "form";
+      els.tabForm.setAttribute("aria-selected", String(isForm));
+      els.tabBatch.setAttribute("aria-selected", String(!isForm));
+      els.panelForm.style.display = isForm ? "" : "none";
+      els.panelBatch.style.display = isForm ? "none" : "";
+    }
+    els.tabForm.addEventListener("click", () => setTab("form"));
+    els.tabBatch.addEventListener("click", () => setTab("batch"));
+
+    function nowStr(){
+      const d = new Date();
+      const pad = n => String(n).padStart(2,"0");
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function isProbablyUrl(str){ return /^https?:\/\//i.test(String(str||"").trim()); }
+
+    function extractVerificationId(line){
+      const raw = (line || "").trim();
+      if(!raw) return null;
+
+      if(isProbablyUrl(raw)){
+        try{
+          const u = new URL(raw);
+          const vid =
+            u.searchParams.get("verificationId") ||
+            u.searchParams.get("verificationid") ||
+            u.searchParams.get("vid") ||
+            u.searchParams.get("id");
+          if(vid) return vid.trim();
+        }catch(_){}
+        const m = raw.match(/verificationId=([A-Za-z0-9_-]+)/i);
+        if(m && m[1]) return m[1].trim();
+      }
+
+      const token = raw.replace(/[,\s]+$/g, "");
+      if(token.length < 8) return null;
+      return token;
+    }
+
+    function parseIds(text){
+      const lines = String(text || "")
+        .split(/\r?\n/)
+        .flatMap(l => l.split(/\s*,\s*/g));
+      const out = [];
+      const seen = new Set();
+      for(const line of lines){
+        const id = extractVerificationId(line);
+        if(!id) continue;
+        if(seen.has(id)) continue;
+        seen.add(id);
+        out.push(id);
+        if(out.length >= 1000) break;
+      }
+      return out;
+    }
+
+    function setIds(ids){
+      state.ids = ids;
+      els.idsCount.textContent = String(ids.length);
+      els.total.textContent = String(ids.length);
+      els.done.textContent = "0";
+      els.bar.style.width = "0%";
+      els.slots.textContent = String(Math.max(0, 1000 - ids.length));
+      if(!state.running) renderEmptyState();
+    }
+
+    function renderEmptyState(){
+      if(state.results.length === 0){
+        els.empty.style.display = "";
+        els.tableWrap.style.display = "none";
+      }else{
+        els.empty.style.display = "none";
+        els.tableWrap.style.display = "";
+      }
+    }
+
+    function setLive(status){
+      if(status === "running"){
+        els.liveDot.style.background = "var(--warn)";
+        els.liveDot.style.boxShadow = "0 0 0 4px rgba(255,204,102,.12)";
+        els.liveText.textContent = "قيد التشغيل";
+      }else if(status === "error"){
+        els.liveDot.style.background = "var(--bad)";
+        els.liveDot.style.boxShadow = "0 0 0 4px rgba(255,107,107,.12)";
+        els.liveText.textContent = "خطأ";
+      }else{
+        els.liveDot.style.background = "var(--good)";
+        els.liveDot.style.boxShadow = "0 0 0 4px rgba(69,227,143,.12)";
+        els.liveText.textContent = "جاهز";
+      }
+    }
+
+    function addRow(r){
+      const tr = document.createElement("tr");
+
+      const tdN = document.createElement("td");
+      tdN.textContent = String(state.results.length);
+      tr.appendChild(tdN);
+
+      const tdId = document.createElement("td");
+      tdId.textContent = r.verificationId;
+      tdId.style.direction = "ltr";
+      tdId.style.textAlign = "left";
+      tdId.style.fontFamily = "var(--mono)";
+      tr.appendChild(tdId);
+
+      const tdStep = document.createElement("td");
+      tdStep.textContent = r.currentStep || "";
+      tdStep.style.direction = "ltr";
+      tdStep.style.textAlign = "left";
+      tdStep.style.fontFamily = "var(--mono)";
+      tr.appendChild(tdStep);
+
+      const tdS = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "status " + (r.uiStatus === "ok" ? "ok" : r.uiStatus === "bad" ? "bad" : "can");
+      badge.innerHTML = '<span class="s-dot"></span>' + (r.uiStatusText || "");
+      tdS.appendChild(badge);
+      tr.appendChild(tdS);
+
+      const tdM = document.createElement("td");
+      tdM.textContent = r.note || "";
+      tr.appendChild(tdM);
+
+      const tdT = document.createElement("td");
+      tdT.textContent = r.time || "";
+      tdT.style.direction = "ltr";
+      tdT.style.textAlign = "left";
+      tdT.style.fontFamily = "var(--mono)";
+      tr.appendChild(tdT);
+
+      els.tbody.appendChild(tr);
+    }
+
+    function updateProgress(){
+      const done = state.results.length;
+      const total = state.ids.length;
+      els.done.textContent = String(done);
+      els.total.textContent = String(total);
+      const pct = total ? Math.round((done/total)*100) : 0;
+      els.bar.style.width = pct + "%";
+      renderEmptyState();
+    }
+
+    function mapStepToUi(step){
+      // Conservative mapping: success = ok, error/rejected = bad, others = can
+      const s = String(step || "").toLowerCase();
+      if(s === "success") return { uiStatus:"ok", uiStatusText:"SUCCESS", note:"" };
+      if(s === "error") return { uiStatus:"bad", uiStatusText:"ERROR", note:"" };
+      if(s.includes("reject")) return { uiStatus:"bad", uiStatusText:"REJECTED", note:"" };
+      if(s === "pending") return { uiStatus:"can", uiStatusText:"PENDING", note:"" };
+      if(s === "docupload") return { uiStatus:"can", uiStatusText:"DOC_UPLOAD", note:"" };
+      if(!s) return { uiStatus:"can", uiStatusText:"UNKNOWN", note:"" };
+      return { uiStatus:"can", uiStatusText:s.toUpperCase(), note:"" };
+    }
+
+    async function fetchStatusViaBackend(verificationId, signal){
+      const base = (els.backendBase.value || "").trim().replace(/\/+$/,"");
+      // You implement this endpoint in your backend:
+      // GET {base}/api/sheerid/status?verificationId=...
+      const url = `${base}/api/sheerid/status?verificationId=${encodeURIComponent(verificationId)}`;
+      const r = await fetch(url, { method:"GET", signal, headers:{ "Accept":"application/json" } });
+      if(!r.ok){
+        const txt = await r.text().catch(()=> "");
+        throw new Error(`HTTP ${r.status} ${txt}`.trim());
+      }
+      return r.json();
+    }
+
+    async function runPool(items, worker, concurrency, signal){
+      const results = [];
+      let i = 0;
+
+      async function runner(){
+        while(true){
+          if(signal?.aborted) return;
+          const idx = i++;
+          if(idx >= items.length) return;
+          const item = items[idx];
+          const res = await worker(item, idx);
+          results.push(res);
+        }
+      }
+
+      const n = Math.max(1, Number(concurrency) || 5);
+      const runners = Array.from({length:n}, () => runner());
+      await Promise.allSettled(runners);
+      return results;
+    }
+
+    function resetBatchUi(){
+      state.results = [];
+      els.tbody.innerHTML = "";
+      els.done.textContent = "0";
+      els.bar.style.width = "0%";
+      renderEmptyState();
+      setLive("idle");
+    }
+
+    async function startBatch(){
+      if(state.running) return;
+
+      const ids = state.ids;
+      if(!ids.length){
+        alert("أدخل عناصر أولاً.");
+        return;
+      }
+
+      const base = (els.backendBase.value || "").trim();
+      if(!base){
+        alert("ضع Backend Base URL (مثال: https://yourdomain.com). تتبّع الحالة يحتاج Backend لحماية مفاتيح REST.");
+        return;
+      }
+
+      resetBatchUi();
+      state.running = true;
+      setLive("running");
+
+      els.startBtn.disabled = true;
+      els.stopBtn.disabled = false;
+
+      state.abort = new AbortController();
+      const signal = state.abort.signal;
+      const conc = Number(els.concurrency.value) || 5;
+
+      const worker = async (verificationId) => {
+        try{
+          const j = await fetchStatusViaBackend(verificationId, signal);
+          const currentStep = j.currentStep || j.step || j.status || "";
+          const ui = mapStepToUi(currentStep);
+          const row = {
+            verificationId,
+            currentStep,
+            ...ui,
+            note: (j.errorIds && j.errorIds.length) ? `errorIds: ${j.errorIds.join(",")}` : (ui.note || ""),
+            time: nowStr(),
+          };
+          state.results.push(row);
+          addRow(row);
+          updateProgress();
+          return row;
+        }catch(e){
+          const row = {
+            verificationId,
+            currentStep: "",
+            uiStatus:"bad",
+            uiStatusText:"FAILED",
+            note: String(e?.message || e),
+            time: nowStr(),
+          };
+          state.results.push(row);
+          addRow(row);
+          updateProgress();
+          return row;
+        }
+      };
+
+      await runPool(ids, worker, conc, signal);
+
+      state.running = false;
+      els.startBtn.disabled = false;
+      els.stopBtn.disabled = true;
+      setLive(signal.aborted ? "idle" : "idle");
+    }
+
+    function stopBatch(){
+      if(state.abort) state.abort.abort();
+      state.running = false;
+      els.startBtn.disabled = false;
+      els.stopBtn.disabled = true;
+      setLive("idle");
+    }
+
+    function exportJson(){
+      if(!state.results.length){ alert("لا يوجد نتائج للتصدير."); return; }
+      const blob = new Blob([JSON.stringify(state.results, null, 2)], {type:"application/json;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sheerid_results.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCsv(){
+      if(!state.results.length){ alert("لا يوجد نتائج للتصدير."); return; }
+      const rows = [
+        ["#", "verificationId", "currentStep", "uiStatus", "note", "time"],
+        ...state.results.map((r, i) => [String(i+1), r.verificationId, r.currentStep, r.uiStatusText, r.note, r.time])
+      ];
+      const csv = rows.map(cols => cols.map(v => {
+        const s = String(v ?? "");
+        if(/[",\n]/.test(s)) return '"' + s.replace(/"/g,'""') + '"';
+        return s;
+      }).join(",")).join("\n");
+
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sheerid_results.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // -------- SheerID embed --------
+    function buildVerifyUrl(){
+      const pid = (els.programId.value || "").trim();
+      if(!pid) return null;
+      return `https://services.sheerid.com/verify/${encodeURIComponent(pid)}/`;
+    }
+
+    async function loadSheerid(){
+      const url = buildVerifyUrl();
+      if(!url){
+        alert("ضع Program ID أولاً.");
+        return;
+      }
+
+      // clear previous
+      els.sheeridFrameHost.innerHTML = "";
+
+      const mode = els.displayMode.value;
+      if(mode === "inline"){
+        // Official inline iframe load (container + url)
+        sheerId.loadInlineIframe(els.sheeridFrameHost, url);
+      }else{
+        // Modal load
+        sheerId.loadInModal(url, { mobileRedirect: false });
+      }
+    }
+
+    function clearSheerid(){
+      els.sheeridFrameHost.innerHTML = "";
+    }
+
+    async function copySheeridUrl(){
+      const url = buildVerifyUrl();
+      if(!url){ alert("ضع Program ID أولاً."); return; }
+      await navigator.clipboard.writeText(url);
+      alert("تم نسخ رابط SheerID.");
+    }
+
+    // -------- Events --------
+    els.loadSheeridBtn.addEventListener("click", loadSheerid);
+    els.clearSheeridBtn.addEventListener("click", clearSheerid);
+    els.copyUrlBtn.addEventListener("click", copySheeridUrl);
+
+    els.inputArea.addEventListener("input", () => setIds(parseIds(els.inputArea.value)));
+    els.startBtn.addEventListener("click", startBatch);
+    els.stopBtn.addEventListener("click", stopBatch);
+    els.clearBtn.addEventListener("click", () => { if(state.running) return; els.inputArea.value=""; setIds([]); resetBatchUi(); });
+
+    els.exportJsonBtn.addEventListener("click", exportJson);
+    els.exportCsvBtn.addEventListener("click", exportCsv);
+
+    // init
+    setIds([]);
+    resetBatchUi();
+    setLive("idle");
+  </script>
+</body>
+</html>// server.js
+import express from "express";
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ضع التوكن في env: SHEERID_TOKEN=...
+const SHEERID_TOKEN = process.env.SHEERID_TOKEN;
+
+app.get("/api/sheerid/status", async (req, res) => {
+  try {
+    const verificationId = String(req.query.verificationId || "").trim();
+    if (!verificationId) return res.status(400).json({ error: "missing verificationId" });
+    if (!SHEERID_TOKEN) return res.status(500).json({ error: "missing SHEERID_TOKEN" });
+
+    const url = `https://services.sheerid.com/rest/v2/verification/${encodeURIComponent(verificationId)}`;
+    const r = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${SHEERID_TOKEN}`,
+        "Accept": "application/json",
+      },
+    });
+
+    const text = await r.text();
+    if (!r.ok) return res.status(r.status).send(text);
+
+    // مرر نفس استجابة SheerID للواجهة
+    res.type("application/json").send(text);
+  } catch (e) {
+    res.status(500).json({ error: String(e?.message || e) });
+  }
+});
+
+app.listen(PORT, () => console.log(`Listening on http://localhost:${PORT}`));
